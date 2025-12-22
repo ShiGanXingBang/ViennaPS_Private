@@ -1,3 +1,8 @@
+'''
+cd E:\MachineLearning\data\py\ViennaPS2\ViennaPS\examples\boschProcess
+& E:/Users/anaconda3/envs/ViennaPS/python.exe boschProcessSimulate.py config.txt
+'''
+
 from argparse import ArgumentParser
 import viennaps as ps
 
