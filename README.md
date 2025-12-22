@@ -1,283 +1,169 @@
-<div align="center">
+# 【避坑指南】Windows下安装 ViennaPS：解决C++ 编译环境配置中MSVC 编码与 Python 环境冲突问题
 
-<picture>
-  <source srcset="https://raw.githubusercontent.com/ViennaTools/ViennaPS/master/assets/ViennaPS_title-dark.png" media="(prefers-color-scheme: dark)">
-  <source srcset="https://raw.githubusercontent.com/ViennaTools/ViennaPS/master/assets/ViennaPS_title.png" media="(prefers-color-scheme: light)">
-  <img src="https://raw.githubusercontent.com/ViennaTools/ViennaPS/master/assets/ViennaPS_title.png" alt="ViennaPS" width=500>
-</picture>
+[ViennaPS官方安装教程](https://viennatools.github.io/ViennaPS/inst/#installing-the-library)
 
----
- 
-[![🐍 Build Bindings](https://github.com/ViennaTools/ViennaPS/actions/workflows/python.yml/badge.svg)](https://github.com/ViennaTools/ViennaPS/actions/workflows/python.yml)
-[![🧪 Run Tests](https://github.com/ViennaTools/ViennaPS/actions/workflows/build.yml/badge.svg)](https://github.com/ViennaTools/ViennaPS/actions/workflows/build.yml)
-[![PyPi Version](https://img.shields.io/pypi/v/ViennaPS?logo=pypi)](https://pypi.org/project/ViennaPS/)
+[ViennaPS官方Github](https://github.com/ViennaTools/viennals?tab=readme-ov-file#system-requirements)
 
-</div>
+看正文直接跳到前言即可，前面是我自己尝试过程中一些错误的记录。
 
-ViennaPS is a header-only C++ library for topography simulation in microelectronic fabrication processes. It models the evolution of 2D and 3D surfaces during etching, deposition, and related steps, combining advanced level-set methods for surface evolution with Monte Carlo ray tracing for flux calculation. This allows accurate, feature-scale simulation of complex fabrication geometries.
+## 正常安装流程（可跳过）
 
-ViennaPS supports both physical process models and fast emulation approaches, enabling flexible and efficient development of semiconductor processes. It can be easily integrated into existing C++ projects and also provides Python bindings for use in Python-based workflows. The library is actively developed and continuously improved to address the needs of process and topography simulation in microelectronics.
+## 预安装
 
-## Quick Start  
+要安装 ViennaPS for Python，首先需要运行：
 
-To install ViennaPS for Python, simply run:  
-
-```sh
+```powershell
 pip install ViennaPS
 ```
 
-To use ViennaPS in C++, clone the repository and follow the installation steps below.
+或者[Github中的教程](https://github.com/ViennaTools/viennals?tab=readme-ov-file#system-requirements)
 
-For full documentation, visit [ViennaPS Documentation](https://viennatools.github.io/ViennaPS/).
-
-## Releases
-
-> [!NOTE]  
-> ViennaPS is under heavy development and improved daily. If you do have suggestions or find bugs, please let us know!
-
-Releases are tagged on the master branch and available in the [releases section](https://github.com/ViennaTools/ViennaPS/releases).
-
-ViennaPS is also available on the [Python Package Index (PyPI)](https://pypi.org/project/ViennaPS/) for most platforms.  
-
-## Building
-
-### Supported Operating Systems
-
-* Linux (g++ / clang)
-
-* macOS (XCode)
-
-* Windows (Visual Studio)
-
-### System Requirements
-
-* C++17 Compiler with OpenMP support
-
-### Dependencies (installed automatically)
-
-* [ViennaCore](https://github.com/ViennaTools/viennacore) 
-
-* [ViennaLS](https://github.com/ViennaTools/viennals) 
-  * [ViennaHRLE](https://github.com/ViennaTools/viennahrle) 
-  * [VTK](https://vtk.org/) (9.0.0+)
-
-* [ViennaRay](https://github.com/ViennaTools/viennaray) 
-  * [Embree](https://www.embree.org/) (4.0.0+)
-
-* [ViennaCS](https://github.com/ViennaTools/viennacs)
-
-* [pybind11](https://github.com/pybind/pybind11) (3.0.0+, only for building Python libs)
-
-The CMake configuration automatically checks if the dependencies are installed.
-If the dependencies are not found on the system, they will be built from source. To use local installations of the dependencies, the `VIENNAPS_LOOKUP_DIRS` variable can be set to the installation path of the dependencies.
-
-## Installing
-
-> [!NOTE]  
-> __For more detailed installation instructions and troubleshooting tips, have a look at the ViennaPS [documentation](https://viennatools.github.io/ViennaPS/inst/).__
-
-ViennaPS is a header-only library, so no formal installation is required. However, following the steps below helps organize and manage dependencies more effectively:
-
-```bash
-git clone https://github.com/ViennaTools/ViennaPS.git
-cd ViennaPS
-
-cmake -B build && cmake --build build
-cmake --install build --prefix "/path/to/your/custom/install/"
+```powershell
+pip install ViennaLS
 ```
 
-This will install the necessary headers and CMake files to the specified path. If `--prefix` is not specified, it will be installed to the standard path for your system, usually `/usr/local/` on Linux-based systems.
+我是跟着前一种安装的，最后用Bosch的程序来测试，可以正常跑。
 
-## Building the Python package
+### 下载程序到本地
 
-The Python package can be built and installed using the `pip` command:
-
-```bash
+```powershell
 git clone https://github.com/ViennaTools/ViennaPS.git
 cd ViennaPS
 
 pip install .
 ```
+在运行``pip install .``的时候安装到一半报错无法正常安装，总共遇到如下原因：
 
-> Some features of the ViennaPS Python module depend on the ViennaLS Python module. The ViennaLS is installed automatically as a dependency.
-> Note: A locally built ViennaPS Python module is typically not compatible with the ViennaLS package from PyPI. For details and troubleshooting, see [this guide](https://viennatools.github.io/ViennaPS/inst/troubleshooting.html#python-importerror).
+1. 网络连接不佳。如果用科学上网记得开全局代理模式，否则可能会下到一半就中断，或者你可以把项目根目录下CMakeLists.txt里面github的直链网址改成清华源的网址。
 
-## Using the Python package
+2. 电脑里没有C++环境。这个是gemini分析的报错原因。考虑到MSVC太大，遂我进行了 MinGW-W64 的安装及配置环境变量，教程如[VS Code 配置 C/C++ 编程运行环境（保姆级教程）](https://blog.csdn.net/qq_42417071/article/details/137438374)。但是由于MinGW-W64简化了一些内容，在安装的过程中我参考网络教程以及gemini指导进行补充工作，最终安装失败，遂尝试**安装MSVC**。
 
-The ViennaPS Python package can be used by importing it in your Python scripts:
-```python
-import viennaps as vps
+## 0. 前言
+
+ViennaPS 是一个基于 C++ 开发的工艺仿真框架，提供 Python 接口。在 Windows 环境下通过源码编译安装时，由于中文系统编码（GBK）与 C++ 源码（UTF-8）的冲突，以及多 Python 环境的干扰，极易报错。本文记录了从环境配置到成功运行示例的全过程。
+
+---
+
+## 1. 前置条件：C++ 编译环境配置
+
+在安装 ViennaPS 之前，你的 Windows 系统必须具备 C++ 编译能力。
+
+### 1.1 安装 Visual Studio Build Tools
+
+1. 下载 [Visual Studio Installer](https://visualstudio.microsoft.com/zh-hans/downloads/)。
+2. 选择安装 **“使用 C++ 的桌面开发” (Desktop development with C++)** 工作负载。
+3. **必选组件**（在右侧勾选）：
+
+* MSVC v143 - VS 2022 C++ x64/x86 生成工具
+* Windows 10/11 SDK
+* 用于 Windows 的 CMake 工具
+* （推荐）Ninja 生成器
+
+### 1.2 检查环境变量
+
+确保 `cmake` 和 `ninja`（如果使用）在你的系统 `Path` 中。你可以通过以下命令验证：
+
+```powershell
+cmake --version
+
 ```
 
-By default, ViennaPS operates in two dimensions. You can set the dimension using:
-```python
-vps.setDimension(2)  # For 2D simulations
-vps.setDimension(3)  # For 3D simulations
+---
+
+## 2. 核心问题排查与解决
+
+### 问题一：MSVC 编码错误 (C2001/C4819)
+
+**【现象】**：
+编译过程中弹出：`error C2001: 常量中有换行符`，并伴随 `warning C4819: 该文件包含不能在当前代码页(936)中表示的字符`。
+
+**【原因】**：
+Windows 中文版默认代码页是 **GBK (936)**。而 ViennaPS 及其依赖（如 `pybind11`）使用 **UTF-8**。MSVC 错误地将 UTF-8 字符识别为换行符，导致语法解析失败。
+
+**【解决】**：
+在编译前，通过环境变量强制 MSVC 使用 UTF-8 编码读取所有源文件：
+
+```powershell
+# 在 PowerShell 中执行
+$env:_CL_="/utf-8"
+
 ```
 
-For more details and examples, refer to the official [documentation](https://viennatools.github.io/ViennaPS/).
+*注：此设置仅在当前终端窗口有效，建议每次编译前运行。*
 
-## Integration in CMake projects
+---
 
-We recommend using [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) to consume this library.
+### 问题二：ModuleNotFoundError (环境安装错位)
 
-* Installation with CPM
-  ```cmake
-  CPMAddPackage("gh:viennatools/viennaps@4.1.2")
-  ```
+**【现象】**：
+显示 `Successfully installed ViennaPS`，但运行 Python 脚本时提示 `No module named 'viennaps'`。
 
-* With a local installation
-    > In case you have ViennaPS installed in a custom directory, make sure to properly specify the [`CMAKE_PREFIX_PATH`](https://cmake.org/cmake/help/latest/envvar/CMAKE_PREFIX_PATH.html#envvar:CMAKE_PREFIX_PATH).
+**【原因】**：
+如果电脑中有多个 Python 环境（如 Anaconda 的 `base` 和自定义的虚拟环境），直接输入 `pip install` 可能会调用到 `base` 环境的 `pip`，导致库装进了 A 环境，却在 B 环境运行。
 
-    ```cmake
-    list(APPEND CMAKE_PREFIX_PATH "/your/local/installation")
+**【解决】**：
+使用**绝对路径**或 `python -m pip` 确保安装到指定环境：
 
-    find_package(ViennaPS)
-    target_link_libraries(${PROJECT_NAME} PUBLIC ViennaTools::ViennaPS)
-    ```
+```powershell
+# 1. 确保在源码根目录下
+cd YourPath\ViennaPS
 
-### Shared Library
+# 2. 调用指定虚拟环境的 python 来安装（这是我的路径，记得改一下）
+& E:/Users/anaconda3/envs/ViennaPS/python.exe -m pip install .
 
-In order to save build time during development, dynamically linked shared libraries can be used if ViennaPS was built with them. This is done by precompiling the most common template specialisations. In order to use shared libraries, use
-
-```bash
-cmake -B build -DVIENNALS_PRECOMPILE_HEADERS=ON
 ```
 
-If ViennaPS was built with shared libraries and you use ViennaPS in your project (see above), CMake will automatically link them to your project.
+---
 
-## GPU Acceleration (Experimental)
+### 问题三：脚本运行参数缺失
 
-As of version 3.4.0, ViennaPS supports GPU acceleration for the ray tracing part of the library. This feature is still experimental and may not work on all systems. Details on how to enable GPU functionality can be found in the [documentation](https://viennatools.github.io/ViennaPS/inst/gpu.html).
+**【现象】**：
+导入成功，但报错 `boschProcess: error: the following arguments are required: filename`。
 
-## Basic Examples
+**【原因】**：
+ViennaPS 的示例脚本（如 `boschProcessSimulate.py`）通常需要传入一个配置文件（`config.txt`）作为输入参数。
 
-### Building
+**【解决】**：
 
-The examples can be built using CMake:
+```powershell
+# 运行脚本时后面需要跟上对应的配置文件
+python boschProcessSimulate.py config.txt
 
-```bash
-git clone https://github.com/ViennaTools/ViennaPS.git
-cd ViennaPS
-
-cmake -B build -DVIENNAPS_BUILD_EXAMPLES=ON
-cmake --build build
 ```
 
-The examples can then be executed in their respective build folders with the config files, e.g.:
-```bash
-cd build/examples/exampleName
-./exampleName.bat config.txt # (Windows)
-./exampleName config.txt # (Other)
+---
+
+## 3. 最终成功安装的完整流程
+
+```powershell
+# 1. 进入源码目录（这是我的路径，记得改一下）
+cd E:\MachineLearning\ViennaPS
+
+# 2. 环境初始化（至关重要）
+$env:_CL_="/utf-8"
+
+# 3. 定向安装到指定的虚拟环境
+& E:/Users/anaconda3/envs/ViennaPS/python.exe -m pip install .
+
+# 4. 验证安装
+& E:/Users/anaconda3/envs/ViennaPS/python.exe -c "import viennaps; print('Success! Path:', viennaps.__file__)"
+
+# 5. 运行示例
+cd examples/boschProcess/
+& E:/Users/anaconda3/envs/ViennaPS/python.exe boschProcessSimulate.py config.json
+
 ```
 
-Individual examples can also be build by calling `make` in their respective build folder. An equivalent Python script, using the ViennaPS Python bindings, is also given for each example. 
+---
 
-### Trench Deposition
+## 4. 总结与建议
 
-This [example](https://github.com/ViennaTools/ViennaPS/tree/master/examples/trenchDeposition) focuses on a particle deposition process within a trench geometry. By default, the simulation presents a 2D representation of the trench. Nevertheless, users have the flexibility to conduct 3D simulations by adjusting the value of the constant _D_ in __trenchDeposition.cpp__ to 3. Customization of process and geometry parameters is achieved through the __config.txt__ file. The accompanying image illustrates instances of the trench deposition process, showcasing variations in the particle sticking probability _s_.
+1. **C++ 环境是基础**：必须安装 Visual Studio 的 C++ 组件。
+2. **编码是关键**：`/utf-8` 是解决 Windows 编译 C++ 扩展报错的灵丹妙药。
+3. **路径是核心**：在多环境开发时，永远使用绝对路径的 `python.exe -m pip` 来代替简写的 `pip`。
 
-<div align="center">
-  <img src="https://raw.githubusercontent.com/ViennaTools/ViennaPS/master/assets/deposition.png" width=700 style="background-color:white;">
-</div>
+希望这篇文章能帮到正在折腾 ViennaPS 或类似 C++ Python 库的同学！
 
-### SF<sub>6</sub>/O<sub>2</sub> Hole Etching
+**标签**：#ViennaPS #C++ #Python #MSVC #编码错误 #环境配置
 
-This [example](https://github.com/ViennaTools/ViennaPS/tree/master/examples/holeEtching) demonstrates a hole etching process with a SF<sub>6</sub>/O<sub>2</sub> plasma etching chemistry with ion bombardment. The process is controlled by various parameters, including geometry and plasma conditions, which can be adjusted in the __config.txt__ file.
-
-The image presents the results of different flux configurations, as tested in _testFluxes.py_. Each structure represents a variation in flux conditions, leading to differences in hole shape, depth, and profile characteristics. The variations highlight the influence of ion and neutral fluxes on the etching process.
-
-> [!NOTE] 
-> The underlying model may change in future releases, so running this example in newer versions of ViennaPS might not always reproduce exactly the same results.  
-> The images shown here were generated using **ViennaPS v3.6.0**.
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/ViennaTools/ViennaPS/master/assets/sf6o2_results.png" width=700 style="background-color:white;">
-</div>
-
-### Bosch Process
-
-This [example](https://github.com/ViennaTools/ViennaPS/tree/master/examples/boschProcess) compares different approaches to simulating the Bosch process, a deep reactive ion etching (DRIE) technique. The three structures illustrate how different modeling methods influence the predicted etch profile.
-
-- Left: The structure generated through process emulation, which captures the characteristic scalloping effect of the Bosch process in a simplified yet effective way.
-- Middle: The result of a simple simulation model, which approximates the etching dynamics but may lack finer physical details.
-- Right: The outcome of a more physical simulation model, leading to a more realistic etch profile.
-  
-This comparison highlights the trade-offs between computational efficiency and physical accuracy in DRIE simulations.
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/ViennaTools/ViennaPS/master/assets/bosch_process.png" width=700 style="background-color:white;">
-</div>
-
-### Wet Etching
-
-This [example](https://github.com/ViennaTools/ViennaPS/tree/master/examples/cantileverWetEtching) demonstrates the wet etching process, specifically focusing on the cantilever structure. The simulation captures the etching dynamics and the influence of crystallographic directions on the etch profile.
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/ViennaTools/ViennaPS/master/assets/wet_etching.png" width=700 style="background-color:white;">
-</div>
-
-### Selective Epitaxy
-
-This [example](https://github.com/ViennaTools/ViennaPS/tree/master/examples/selectiveEpitaxy) demonstrates the selective epitaxy process, focusing on the growth of SiGe on a Si substrate. Similar to wet etching, the process is influenced by crystallographic directions, which can be adjusted in the __config.txt__ file. The simulation captures the growth dynamics and the resulting SiGe structure.
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/ViennaTools/ViennaPS/master/assets/epitaxy.png" width=700 style="background-color:white;">
-</div>
-
-### Redeposition During Selective Etching
-
-This [example](https://github.com/ViennaTools/ViennaPS/tree/master/examples/oxideRegrowth) demonstrates capturing etching byproducts and the subsequent redeposition during a selective etching process in a Si<sub>3</sub>N<sub>4</sub>/SiO<sub>2</sub> stack. The etching byproducts are captured in a cell set description of the etching plasma. To model the dynamics of these etching byproducts, a convection-diffusion equation is solved on the cell set using finite differences. The redeposition is then captured by adding up the byproducts in every step and using this information to generate a velocity field on the etched surface. 
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/ViennaTools/ViennaPS/master/assets/redeposition.gif" width=700 style="background-color:white;">
-</div>
-
-### GDS Mask Import Example
-
-This [example](https://github.com/ViennaTools/ViennaPS/tree/master/examples/GDSReader) tests the full GDS mask import, blurring, rotation, scaling, and flipping as well as the level set conversion pipeline. Shown below is the result after applying proximity correction and extrusion on a simple test.
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/ViennaTools/ViennaPS/master/assets/masks.png" width=1200 style="background-color:white;">
-</div>
-
-
-
-## Tests
-
-ViennaPS uses CTest to run its tests. In order to check whether ViennaPS runs without issues on your system, you can run:
-
-```bash
-git clone https://github.com/ViennaTools/ViennaPS.git
-cd ViennaPS
-
-cmake -B build -DVIENNAPS_BUILD_TESTS=ON
-cmake --build build
-ctest -E "Benchmark|Performance" --test-dir build
-```
-
-## Contributing
-
-If you want to contribute to ViennaPS, make sure to follow the [LLVM Coding guidelines](https://llvm.org/docs/CodingStandards.html).
-
-Make sure to format all files before creating a pull request:
-```bash
-cmake -B build
-cmake --build build --target format
-```
-
-## Authors
-
-Current contributors: Tobias Reiter, Lado Filipovic, Roman Kostal, Noah Karnel
-
-Contact us via: viennatools@iue.tuwien.ac.at
-
-ViennaPS was developed under the aegis of the 'Institute for Microelectronics' at the 'TU Wien'.
-http://www.iue.tuwien.ac.at/
-
-## License
-
-ViennaPS is licensed under the [MIT License](./LICENSE).
-
-Some third-party libraries used by ViennaPS are under their own permissive licenses (MIT, BSD, Apache-2.0).  
-See [`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md) for details.
+---
